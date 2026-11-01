@@ -2,8 +2,11 @@ package java
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 )
+
+const maxPacketLength int32 = 1 << 16
 
 func readPacket(r io.Reader) (int32, *bytes.Buffer, error) {
 	packetLength, err := readVarInt(r)
@@ -12,9 +15,13 @@ func readPacket(r io.Reader) (int32, *bytes.Buffer, error) {
 		return 0, nil, err
 	}
 
+	if packetLength < 1 || packetLength > maxPacketLength {
+		return 0, nil, fmt.Errorf("packet: invalid length: %d", packetLength)
+	}
+
 	data := make([]byte, packetLength)
 
-	if _, err := r.Read(data); err != nil {
+	if _, err := io.ReadFull(r, data); err != nil {
 		return 0, nil, err
 	}
 

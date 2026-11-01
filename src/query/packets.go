@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"main/src/util"
 	"math/rand"
+	"net"
 	"strconv"
 	"strings"
 )
@@ -16,6 +16,13 @@ func writeHandshakePacket(w io.Writer, addr net.Addr, sessionID int32) error {
 	challengeToken := strconv.FormatInt(int64(rand.Int31()), 10)
 
 	sessionsMutex.Lock()
+
+	if len(sessions) >= maxSessions {
+		sessionsMutex.Unlock()
+
+		return fmt.Errorf("query: too many active challenges")
+	}
+
 	sessions[addr.String()] = challengeToken
 	sessionsMutex.Unlock()
 

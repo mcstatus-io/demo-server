@@ -26,11 +26,6 @@ type players struct {
 	Sample []config.SamplePlayer `json:"sample"`
 }
 
-type samplePlayer struct {
-	Username string `json:"name"`
-	UUID     string `json:"id"`
-}
-
 type modInfo struct {
 	Type    string      `json:"type"`
 	ModList []legacyMod `json:"modList"`

@@ -36,8 +36,8 @@ func sendHandshake(w io.Writer, challenge string) error {
 
 func readPayload(r io.Reader, challenge string) error {
 	var (
-		identifier    int16
-		messageLength int16
+		identifier    uint16
+		messageLength uint16
 	)
 
 	if err := binary.Read(r, binary.BigEndian, &identifier); err != nil {
@@ -54,7 +54,7 @@ func readPayload(r io.Reader, challenge string) error {
 
 	data := make([]byte, messageLength)
 
-	if _, err := r.Read(data); err != nil {
+	if _, err := io.ReadFull(r, data); err != nil {
 		return err
 	}
 
@@ -77,7 +77,7 @@ func readPayload(r io.Reader, challenge string) error {
 	hash := hmac.New(sha256.New, []byte(conf.Votifier.Token))
 	hash.Write([]byte(message.Payload))
 
-	if base64.StdEncoding.EncodeToString(hash.Sum(nil)) != message.Signature {
+	if !hmac.Equal([]byte(base64.StdEncoding.EncodeToString(hash.Sum(nil))), []byte(message.Signature)) {
 		return fmt.Errorf("invalid message signature (is the token wrong?): %s", message.Signature)
 	}
 

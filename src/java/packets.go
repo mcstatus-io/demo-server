@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"main/src/config"
 )
 
@@ -99,7 +98,7 @@ func writeResponsePacket(w io.Writer) error {
 	response, err := json.Marshal(getStatusResponse())
 
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 
 	// 1. JSON Response
@@ -199,7 +198,7 @@ func readLoginStartPacket(r io.Reader) (*string, error) {
 		if hasUUID {
 			uuidData := make([]byte, 16)
 
-			if _, err := data.Read(uuidData); err != nil {
+			if _, err := io.ReadFull(data, uuidData); err != nil {
 				return nil, err
 			}
 

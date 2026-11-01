@@ -1,11 +1,15 @@
 package vote
 
 import (
+	"errors"
 	"fmt"
 	"net"
+	"time"
 
 	"main/src/config"
 )
+
+const connectionTimeout = time.Second * 10
 
 var (
 	socket net.Listener   = nil
@@ -32,6 +36,10 @@ func AcceptConnections() {
 		conn, err := socket.Accept()
 
 		if err != nil {
+			if errors.Is(err, net.ErrClosed) {
+				return
+			}
+
 			continue
 		}
 
@@ -41,6 +49,10 @@ func AcceptConnections() {
 
 func handleConnection(conn net.Conn) {
 	defer conn.Close()
+
+	if err := conn.SetDeadline(time.Now().Add(connectionTimeout)); err != nil {
+		return
+	}
 
 	challenge := generateChallenge()
 

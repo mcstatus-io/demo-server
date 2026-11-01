@@ -102,6 +102,11 @@ type Config struct {
 	} `yaml:"votifier"`
 }
 
+// New returns an empty configuration.
+func New() *Config {
+	return &Config{}
+}
+
 // ReadFile reads the YAML file from the path.
 func (c *Config) ReadFile(file string) error {
 	data, err := os.ReadFile(file)

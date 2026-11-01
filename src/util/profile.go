@@ -7,7 +7,10 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 )
+
+var httpClient *http.Client = &http.Client{Timeout: time.Second * 10}
 
 type minecraftProfile struct {
 	UUID     string `json:"id"`
@@ -15,17 +18,17 @@ type minecraftProfile struct {
 }
 
 func lookupProfile(uuid string) (*minecraftProfile, error) {
-	resp, err := http.Get(fmt.Sprintf("https://sessionserver.mojang.com/session/minecraft/profile/%s", url.PathEscape(strings.ReplaceAll(uuid, "-", ""))))
+	resp, err := httpClient.Get(fmt.Sprintf("https://sessionserver.mojang.com/session/minecraft/profile/%s", url.PathEscape(strings.ReplaceAll(uuid, "-", ""))))
 
 	if err != nil {
 		return nil, err
 	}
 
+	defer resp.Body.Close()
+
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("mojang: unexpected status code: %d", resp.StatusCode)
 	}
-
-	defer resp.Body.Close()
 
 	body, err := io.ReadAll(resp.Body)
 

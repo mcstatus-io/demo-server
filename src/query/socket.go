@@ -2,6 +2,7 @@ package query
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"net"
 	"sync"
@@ -10,11 +11,13 @@ import (
 	"main/src/config"
 )
 
+const maxSessions = 1 << 16
+
 var (
-	socket        net.PacketConn   = nil
-	conf          *config.Config   = nil
+	socket        net.PacketConn    = nil
+	conf          *config.Config    = nil
 	sessions      map[string]string = make(map[string]string) // Map of net.Addr.String() to challenge string
-	sessionsMutex *sync.Mutex      = &sync.Mutex{}
+	sessionsMutex *sync.Mutex       = &sync.Mutex{}
 )
 
 // Listen creates a new TCP socket server using the address specified in the configuration file.
@@ -24,6 +27,12 @@ func Listen(c *config.Config) (err error) {
 	socket, err = net.ListenPacket("udp", fmt.Sprintf("%s:%d", c.JavaEdition.Query.Host, c.JavaEdition.Query.Port))
 
 	if err == nil {
+		sessionExpiration := conf.JavaEdition.Query.GlobalSessionExpiration
+
+		if sessionExpiration <= 0 {
+			sessionExpiration = time.Second * 30
+		}
+
 		go func() {
 			for {
 				sessionsMutex.Lock()
@@ -34,7 +43,7 @@ func Listen(c *config.Config) (err error) {
 
 				sessionsMutex.Unlock()
 
-				time.Sleep(conf.JavaEdition.Query.GlobalSessionExpiration)
+				time.Sleep(sessionExpiration)
 			}
 		}()
 	}
@@ -55,6 +64,10 @@ func AcceptConnections() {
 		n, addr, err := socket.ReadFrom(data)
 
 		if err != nil {
+			if errors.Is(err, net.ErrClosed) {
+				return
+			}
+
 			continue
 		}
 
@@ -104,5 +117,7 @@ func handlePacket(data []byte, addr net.Addr) {
 		}
 	}
 
-	socket.WriteTo(buf.Bytes(), addr)
+	if buf.Len() > 0 {
+		socket.WriteTo(buf.Bytes(), addr)
+	}
 }

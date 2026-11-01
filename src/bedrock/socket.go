@@ -2,6 +2,7 @@ package bedrock
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"net"
 
@@ -35,6 +36,10 @@ func AcceptConnections() {
 		n, addr, err := socket.ReadFrom(data)
 
 		if err != nil {
+			if errors.Is(err, net.ErrClosed) {
+				return
+			}
+
 			continue
 		}
 

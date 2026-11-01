@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"syscall"
 
 	"main/src/bedrock"
 	"main/src/config"
@@ -14,7 +15,7 @@ import (
 )
 
 var (
-	conf *config.Config = &config.Config{}
+	conf *config.Config = config.New()
 )
 
 func init() {
@@ -85,6 +86,6 @@ func main() {
 	}
 
 	s := make(chan os.Signal, 1)
-	signal.Notify(s, os.Interrupt)
+	signal.Notify(s, os.Interrupt, syscall.SIGTERM)
 	<-s
 }

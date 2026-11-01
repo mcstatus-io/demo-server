@@ -2,14 +2,18 @@ package java
 
 import (
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"log"
 	"net"
 	"os"
+	"time"
 
 	"main/src/config"
 	"main/src/util"
 )
+
+const connectionTimeout = time.Second * 10
 
 var (
 	socket  net.Listener   = nil
@@ -25,7 +29,7 @@ func init() {
 			log.Fatal(err)
 		}
 
-		favicon = "data:image/png;base64," + base64.RawStdEncoding.EncodeToString(data)
+		favicon = "data:image/png;base64," + base64.StdEncoding.EncodeToString(data)
 	}
 }
 
@@ -49,6 +53,10 @@ func AcceptConnections() {
 		conn, err := socket.Accept()
 
 		if err != nil {
+			if errors.Is(err, net.ErrClosed) {
+				return
+			}
+
 			continue
 		}
 
@@ -58,6 +66,10 @@ func AcceptConnections() {
 
 func handleConnection(conn net.Conn) {
 	defer conn.Close()
+
+	if err := conn.SetDeadline(time.Now().Add(connectionTimeout)); err != nil {
+		return
+	}
 
 	nextState, err := readHandshakePacket(conn)
 
@@ -100,8 +112,8 @@ func handleConnection(conn net.Conn) {
 				return
 			}
 
-			if uuid != nil {
-				go util.AddSamplePlayer(*uuid)
+			if uuid != nil && conf.JavaEdition.Status.AddLoginsToSamplePlayers {
+				go util.AddSamplePlayer(*uuid, conf.JavaEdition.Status.AddLoginsToSamplePlayersLimit)
 			}
 
 			return
