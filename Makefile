@@ -1,6 +1,6 @@
 # Variables
 BINARY := bin/main
-SOURCES := $(wildcard src/*.go)
+SOURCES := $(filter-out %_test.go,$(wildcard src/*.go))
 
 # Build for the current platform
 build:
@@ -16,10 +16,10 @@ build-windows: GOOS := windows
 build-windows: EXTENSION := .exe
 build-windows: build-cross
 
-# Cross-compile for a specific platform (used by build-linux and build-windows)
-build-cross: export GOOS := $(GOOS)
-build-cross: BINARY := $(BINARY)$(EXTENSION)
-build-cross: $(BINARY)
+# Cross-compile for a specific platform (used by build-linux and build-windows), whose GOOS and EXTENSION the recipe
+# reads when it runs, once they are set
+build-cross:
+	GOOS=$(GOOS) go build -o $(BINARY)$(EXTENSION) $(SOURCES)
 
 # Run the application
 run: build
